@@ -1,4 +1,5 @@
 --这里面定义的是料理配方
+local ummod_isopen = KnownModIndex:IsModEnabled("workshop-2039181790")	--判断不妥协是否开启
 local foods =
 {
     yoshino_milkcoco = --料理名字：牛奶可可
@@ -65,18 +66,20 @@ local foods =
     yoshino_lemonslush = --料理名字：柠檬冰沙
     {
         test = function(cooker, names, tags)            --入锅测试
-            --需要冰度>=1, 水果度>=0.5, 甜度>=1，无不可食用度
+            --需要冰度>=1, 水果度>=0.5, 甜度>=1，无不可食用度，不能有装饰度
             return ((tags.frozen or 0) >= 1)
                 and ((tags.fruit or 0) >= 0.5)
                 and ((tags.sweetener or 0) >= 1)
                 and not tags.inedible
+				and not tags.decoration
         end,
+		tags = { "fooddrink" },                         --标签：饮用类食物
         weight = 5,
         priority = 15,                                  --优先级
         foodtype = FOODTYPE.VEGGIE,                     --食物类型，这里设置的是“素食”类型
         perishtime = 20 * TUNING.TOTAL_DAY_TIME,        --腐烂时间 (需要*0.5才是实际时间, 比如这里是20*8*0.5 = 80分钟)
         hunger = 15,                --回复的饥饿值
-        sanity = 3,                 --回复的理智值
+        sanity = 10,                 --回复的理智值
         health = 0,                 --回复的健康值
 		temperature = TUNING.COLD_FOOD_BONUS_TEMP,
 		temperatureduration = TUNING.FOOD_TEMP_AVERAGE,
@@ -94,12 +97,12 @@ local foods =
 	yoshino_flowerpanfish =	--料理名字：花香煎鱼
 	{
 		test = function(cooker, names, tags)	--入锅测试
-			--鱼度>=1.5，干月树花或者干花瓣=1
+			--鱼度>=1.5，干月树花或者干花瓣或干深色花瓣=1
 			return ((tags.fish or 0) >= 1.5)
 				and ((names.moon_tree_blossom_dried or names.petals_dried or names.petals_evil_dried or 0) >= 1)
 		end,
-		weight = 5,
-		priority = 10,
+		weight = 25,
+		priority = ummod_isopen and 99 or 10,		--不妥协模组中有“简单沙拉simplesalad”优先级较高，影响本模组的料理
 		foodtype = FOODTYPE.GOODIES,
 		perishtime = 16 * TUNING.TOTAL_DAY_TIME,
 		hunger = 12.5,
@@ -107,6 +110,7 @@ local foods =
 		health = 30,
 		cooktime = 1,
 		floater = {"small", 0.1, 0.55},
+		oneat_desc = STRINGS.UI.COOKBOOK.YOSHINO_FLOWERPANFISH,		--烹饪指南中的副作用描述
 		oneatenfn = function (inst, eater)
 			if eater:IsValid() and eater.components.debuffable ~= nil then
 				local buffname = "yoshino_buff_recoverhealth"
@@ -116,7 +120,7 @@ local foods =
 				eater.components.debuffable:AddDebuff(buffname, buffname)
 			end
 		end,
-		card_def = { ingredients = {"moon_tree_blossom_dried", 1}, {"fishmeat", 3} }
+		card_def = { ingredients = {{"moon_tree_blossom_dried", 1}, {"fishmeat", 3}} }
 	}
 
 }

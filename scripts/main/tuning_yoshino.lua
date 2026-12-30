@@ -33,6 +33,8 @@ GLOBAL.TUNING.YOSHINOCONFIG = {
 TUNING.MOD_YOSHINO = {
     yoshino = {
         DAMAGE_DEAFULT_Ratio = 0.8, --基础伤害倍率
+		SAN_MODIFIER = -2/60,		--血量未满时的理智变化（单位：秒）
+		NEAR_MODIFIER = -2/60		--玩家靠近时的理智变化（单位：秒）
     },
     badge = {
         animzipname = "yoshino_badge",  --能量槽使用的动画文件包

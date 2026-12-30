@@ -1,6 +1,8 @@
 local assets =
 {
     Asset("ANIM", "anim/yoshinon_icebox.zip"),
+	Asset("IMAGE", "images/inventoryimages/yoshinon_icebox.tex"),
+	Asset("ATLAS", "images/inventoryimages/yoshinon_icebox.xml"),
 }
 
 local prefabs =
@@ -49,8 +51,7 @@ local function fn()
     inst.entity:AddMiniMapEntity()
     inst.entity:AddNetwork()
 
-	MakeObstaclePhysics(inst, 0.8)
-	MakeSnowCoveredPristine(inst)
+	--MakeObstaclePhysics(inst, 0.8)
 	inst:SetDeploySmartRadius(1)			--配方最小占用半径/2
 
     inst.MiniMapEntity:SetIcon("yoshinon_icebox.tex")
@@ -63,7 +64,7 @@ local function fn()
     inst.AnimState:SetBuild("yoshinon_icebox")
     inst.AnimState:PlayAnimation("close")
 	inst.AnimState:PushAnimation("idle")
-	inst.AnimState:SetScale(2, 2, 2)
+	inst.AnimState:SetScale(1.8, 1.8, 1.8)
 
     inst.SoundEmitter:PlaySound("dontstarve/common/ice_box_LP", "idlesound")
 
@@ -94,11 +95,14 @@ local function fn()
 	inst:AddComponent("preserver")                          --添加回鲜组件
 	inst.components.preserver:SetPerishRateMultiplier(TUNING.MOD_YOSHINO.YOSHINON_ICEBOX.coldmode / 2)
 
+	inst:AddComponent("hauntable")						--可作祟的
+    inst.components.hauntable.cooldown = TUNING.HAUNT_COOLDOWN_HUGE	--作祟的冷却时间
+    inst.components.hauntable:SetOnHauntFn(function() end)			--作祟触发的回调函数
+
     inst:ListenForEvent("onbuilt", onbuilt)
 
-    MakeSnowCovered(inst)
 
-    AddHauntableDropItemOrWork(inst)
+    --AddHauntableDropItemOrWork(inst)
 
     return inst
 end

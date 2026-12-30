@@ -27,6 +27,7 @@ params.yoshinon_container_1 = {
     end,
     --excludefromcrafting = true, --从制作栏中排除(不可制作)
 }
+params.yoshinon = params.yoshinon_container_1   -- 客户端 replica 构造函数的兜底
 --四糸奈的小口袋（2级版本）
 params.yoshinon_container_2 = {
     widget = {

@@ -9,7 +9,6 @@ GLOBAL.YOSHINO_API = env  --皮肤API
 PrefabFiles = {                 --预制物（命名绝对不能大写）
     "yoshino",                  --四糸乃
     "yoshinon",                 --四糸奈
-    "yoshino_foods",            --四糸乃的料理
     "yoshino_crystals",         --灵结晶和反灵结晶
     "yoshino_zadkiel",          --天使·冰结傀儡
     "yoshino_atkspike",         --冰结傀儡攻击时的冰刺
@@ -25,6 +24,7 @@ PrefabFiles = {                 --预制物（命名绝对不能大写）
     "yoshino_forgethairpin",    --必忘我发夹(浅忆)
 	"yoshino_icebomb",			--冰暴炸弹
 	"yoshinon_icebox",			--超级巨大四糸奈
+	"yoshino_foods",            --四糸乃的料理
 	"yoshino_buff",				--buff相关
 }
 
@@ -158,14 +158,63 @@ AddModCharacter("yoshino", "FEMALE")                        --注册添加角色
 AddReplicableComponent("spiritual_energy")                  --注册组件副本
 AddReplicableComponent("yoshinon_upgrade")
 
-modimport("scripts/widgets/yoshino_containers")             --注册和四糸乃有关的容器
-modimport("scripts/stategraphs/SGwilsonzadkiel.lua")        --人物状态机更改
-modimport("scripts/stategraphs/SGwilsonzadkiel_client.lua") --人物状态机更改
-modimport("scripts/stategraphs/SGyoshino_zadkiel.lua")      --导入冰结傀儡的stategraph
-modimport("scripts/main/hook_yoshino")                      --hook之类的内容加载，要在合成配方的加载之前
+modimport("scripts/widgets/yoshino_containers")				--注册和四糸乃有关的容器
+modimport("scripts/stategraphs/SGwilsonzadkiel.lua")		--人物状态机更改
+modimport("scripts/stategraphs/SGwilsonzadkiel_client.lua")	--人物状态机更改
+modimport("scripts/stategraphs/SGyoshino_zadkiel.lua")		--导入冰结傀儡的stategraph
+modimport("scripts/main/hook_yoshino")						--hook之类的内容加载，要在合成配方的加载之前
 modimport("scripts/main/hook_yoshino_container")
-modimport("scripts/main/actions_yoshino")                   --人物的一些动作和RPC
-modimport("scripts/main/recipe_yoshino")                    --导入四糸乃的相关合成配方
+modimport("scripts/main/actions_yoshino")					--人物的一些动作和RPC
+modimport("scripts/main/recipe_yoshino")					--导入四糸乃的相关合成配方
 
-modimport("scripts/util/yoshino_skins.lua")                 --导入皮肤调用器
-modimport("scripts/skins_data/yoshino_item_skins.lua")            --导入物品数据
+modimport("scripts/util/yoshino_skins.lua")					--导入皮肤调用器
+modimport("scripts/skins_data/yoshino_item_skins.lua")		--导入物品数据
+
+modimport("scripts/main/crossmod.lua")						--加载一些模组联动或兼容修复内容
+
+
+--新版本官方改了动作失败语音文本的回调逻辑，现在必须要手动给每个角色补充
+if not rawget(_G, "_YOSHINO_ACTIONFAIL_HOOKED") then
+    rawset(_G, "_YOSHINO_ACTIONFAIL_HOOKED", true)
+	local _G_GetActionFailString = rawget(_G, "GetActionFailString")
+	local function MergeActionFail(target_tbl, source_actionfail)
+	    if type(target_tbl) ~= "table" or type(source_actionfail) ~= "table" then
+	        return
+	    end
+	    if type(target_tbl.ACTIONFAIL) ~= "table" then
+	        target_tbl.ACTIONFAIL = {}
+	    end
+	    for action_id, fail_def in pairs(source_actionfail) do
+	        if target_tbl.ACTIONFAIL[action_id] == nil then
+	            target_tbl.ACTIONFAIL[action_id] = fail_def
+	        end
+	    end
+	end
+
+	local function NewGetActionFailString(inst, action, reason)
+	    local character =
+	        type(inst) == "string"
+	        and inst
+	        or (inst ~= nil and inst.prefab or nil)
+
+	    if type(inst) ~= "string" and inst.components ~= nil and inst.components.talker ~= nil
+	        and inst.components.talker.speechproxy ~= nil then
+	        character = inst.components.talker.speechproxy
+	    end
+
+	    if character ~= nil then
+	        local char_tbl = STRINGS.CHARACTERS[string.upper(character)]
+	        local generic = STRINGS.CHARACTERS.GENERIC
+	        if type(char_tbl) == "table" and type(generic) == "table" then
+	            MergeActionFail(char_tbl, generic.ACTIONFAIL)
+	        end
+	    end
+
+	    -- 原样交给官方实现
+	    return _G_GetActionFailString(inst, action, reason)
+	end
+
+	rawset(_G, "GetActionFailString", NewGetActionFailString)
+end
+
+

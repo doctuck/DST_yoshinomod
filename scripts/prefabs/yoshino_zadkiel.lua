@@ -216,7 +216,6 @@ local function fn()
     inst.entity:AddNetwork()       --加入服务器
 
 
-
     MakeCharacterPhysics(inst, 100, .5) --使用角色物理，质量100，碰撞半径0.5
     inst.Physics:SetCollisionMask(
         COLLISION.GROUND,
@@ -233,14 +232,17 @@ local function fn()
     inst.AnimState:SetBank("zadkiel")
     inst.AnimState:SetBuild("yoshino_zadkiel")
     inst.AnimState:PlayAnimation("idle_loop", true)
+
     inst.MiniMapEntity:SetIcon("yoshino_zadkiel.tex") --添加小地图图标
+	inst.MiniMapEntity:SetCanUseCache(false)		--地图图标不缓存
     --inst.MiniMapEntity:SetEnabled(true)
 
     inst:AddTag("yoshino_zadkiel")
     inst:AddTag("companion") --是同伴
     --inst:AddTag("summonable")        --可召唤
 
-	inst.entity:SetCanSleep(false)      --从不休眠，持续计时
+	inst.persists = false
+	inst.entity:SetCanSleep(false)      --从不休眠
     inst.entity:SetPristine()        --同步初始化
     if not TheWorld.ismastersim then --主客机判断（在此行以上为主客机共有，这行之后，客机会在if中运行完并停下，只有主机和服务端才能往下走）
         return inst
@@ -282,8 +284,6 @@ local function fn()
 
     inst.ApplyBuildOverrides = ApplyBuildOverrides
     inst.ClearBuildOverrides = ClearBuildOverrides
-
-    inst.persists = false
 
     --inst:ListenForEvent("obediencedelta", OnObedienceDelta)
     inst:ListenForEvent("stopfollowing", ClearOwner)

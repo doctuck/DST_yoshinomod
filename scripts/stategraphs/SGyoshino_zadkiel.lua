@@ -136,7 +136,7 @@ local states=
         end,
         events = {
             EventHandler("animover", function (inst)
-                if inst.components.follower.leadrer then inst.components.follower.leadrer:PushEvent("remove_zadkiel") end
+                if inst.components.follower.leader then inst.components.follower.leader:PushEvent("remove_zadkiel") end
                 inst:DoTaskInTime(0, inst.Remove)
             end)
         },

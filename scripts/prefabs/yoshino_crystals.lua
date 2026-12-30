@@ -12,7 +12,8 @@ local function makecrystals(prefabname,animname)
     --作祟复活时触发的函数
     local function onhuant(inst,doer)
         if doer~=nil and doer:HasTag("yoshino") then
-            doer:PushEvent("respwanbycrystal",{data= "bycrystal"})
+			doer:PushEvent("respawnfromghost", { source = inst })
+			doer:AddTag("respawnbycrystal")
             inst:Remove()
             return true
         end
@@ -44,7 +45,7 @@ local function makecrystals(prefabname,animname)
 		end
 		]]--
 
-        --猪人吃下直接变疯猪 (备注：无论吃多少个，一位猪人死亡均只掉落一个灵结晶)
+        --猪人吃下直接变疯猪
         if inst:HasTag("yoshino_anticrystal") and eater.prefab == "pigman" and eater.components.werebeast ~= nil then
             if not eater.components.werebeast:IsInWereState() then
                 eater.components.werebeast:TriggerDelta(4)

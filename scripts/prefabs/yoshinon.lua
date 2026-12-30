@@ -203,7 +203,6 @@ local function fn()
     inst:AddTag("amulet")       			--该物品属于护身符
     inst:AddTag("yoshinon")     			--添加物品标签
     inst:AddTag("nosteal")      			--不可被偷
-    inst:AddTag("sticky_weapon")			--不脱手的武器标签
     inst:AddTag("nopunch")      			--不视为空手
     --inst:AddTag("backpack")                --该物品属于背包同类
     --inst:AddTag("fridge")                  --该物品属于冰箱同类
@@ -220,8 +219,9 @@ local function fn()
 
     inst.entity:SetPristine()                            --同步初始化
 
-    if not TheWorld.ismastersim then                     --主客机判断（在此行以上为主客机共有，这行之后，客机会在if中运行完并停下，只有主机和服务端才能往下走）
-        inst.OnEntityReplicated = function(inst)
+    if not TheWorld.ismastersim then
+		--有概率会崩，问AI后决定删了，用别的方式替代
+        --[[inst.OnEntityReplicated = function(inst)
 			inst.replica.container:WidgetSetup("yoshinon_container_1")
 			inst:ListenForEvent("levelDirty", function ()	--用这个事件确保晚于服务器widgetsetup执行，否则会断言失败导致崩溃
 				local level = inst.replica.yoshinon_upgrade:GetLevel()
@@ -231,7 +231,7 @@ local function fn()
 					inst.replica.container:WidgetSetup("yoshinon_container_2")
 				end
 			end)
-        end
+        end]]--
         return inst
     end
 

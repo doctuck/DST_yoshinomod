@@ -1,4 +1,4 @@
---抄星璃mod的思路，做了些修改，感谢lan佬的指导。
+
 local ImageButton = require "widgets/imagebutton"
 local Text = require "widgets/text"
 local containers = require("containers")
@@ -9,7 +9,8 @@ AddPrefabPostInit("container_classified", function(inst)
     local old_InitializeSlots = inst.InitializeSlots
     local extra_count = 0
     inst.InitializeSlots = function(inst, numslots)
-        assert(inst._slottasks == nil)
+        --assert(inst._slottasks == nil)
+		if inst._slottasks ~= nil then return end
         local curslots = #inst._items
         if numslots > curslots then
             for i = curslots + 1, numslots do
@@ -280,6 +281,21 @@ AddClassPostConstruct('widgets/containerwidget', function(self, ...)
 end)
 
 
+local function GetYoshinonLevel(inst)
+    if inst.replica.yoshinon_upgrade ~= nil then
+        return inst.replica.yoshinon_upgrade:GetLevel() or 1
+    end
+    local level = inst._yoshinon_level ~= nil and inst._yoshinon_level:value() or 0
+    return level > 0 and level or 1
+end
+
+local function GetYoshinonContainerName(inst)
+	local level = GetYoshinonLevel(inst)
+    return level >= 5 and "yoshinon_container_5"
+        or level >= 2 and "yoshinon_container_2"
+        or "yoshinon_container_1"
+end
+
 -- 修改 Container 组件
 AddComponentPostInit("container", function(self)
     local old_GetSpecificSlotForItem = self.GetSpecificSlotForItem
@@ -297,8 +313,8 @@ end)
 
 -- 修改 ContainerReplica
 AddClassPostConstruct("components/container_replica", function(self, ...)
-    local old_GetSpecificSlotForItem = self.GetSpecificSlotForItem
 
+    local old_GetSpecificSlotForItem = self.GetSpecificSlotForItem
     function self:GetSpecificSlotForItem(item, ...)
         if not self.usespecificslotsforitems then
             return old_GetSpecificSlotForItem and old_GetSpecificSlotForItem(self, item, ...)
@@ -306,6 +322,19 @@ AddClassPostConstruct("components/container_replica", function(self, ...)
         local widget = self:GetWidget()
         return GetItemSlot(item, self, widget, self.inst.cur_page or 1) or
             (old_GetSpecificSlotForItem and old_GetSpecificSlotForItem(self, item, ...))
+    end
+
+	
+	local old_AttachClassified = self.AttachClassified
+    function self:AttachClassified(classified)
+        if self.inst.prefab == "yoshinon" and self.classified == nil then
+            local name = GetYoshinonContainerName(self.inst)
+            if self._yoshinon_widgetname ~= name then
+                self._yoshinon_widgetname = name
+                self:WidgetSetup(name)
+            end
+        end
+        return old_AttachClassified(self, classified)
     end
 end)
 

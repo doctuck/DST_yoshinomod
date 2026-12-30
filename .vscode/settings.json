@@ -1,0 +1,6 @@
+{
+	"dsh.autoStart": false,
+	"dsh.launchPreference": "npm",
+	"dsh.executablePath": "D:\\Program Files\\Deepseek_Harness",
+	"dsh.desktopCommandPath": "D:\\Microsoft Visual Studio\\NodeJs\\node_global\\dsh.cmd"
+}

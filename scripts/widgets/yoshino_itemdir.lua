@@ -2,7 +2,6 @@
 --//////////////这页用于显示模组物品////////////////////
 --////////////////////////////////////////////////////
 
-
 local Widget = require "widgets/widget"
 local TEMPLATES = require "widgets/redux/templates" --加载矩形面板UI
 local TEXT = require "widgets/text" --加载文本widget

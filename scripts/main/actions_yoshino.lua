@@ -260,7 +260,7 @@ AddComponentAction("POINT", "yoshinon_upgrade", function(inst, doer, pos, action
 	if right and (TheWorld.Map:IsAboveGroundAtPoint(x,y,z) or TheWorld.Map:GetPlatformAtPoint(x,z) ~= nil) and not TheWorld.Map:IsGroundTargetBlocked(pos) then
 		local level = inst.replica.yoshinon_upgrade and inst.replica.yoshinon_upgrade:GetLevel() or nil
 		--冷却结束才能显示动作
-		if level ~= nil and level >= 10 and not inst._yoshinon_cd:value() and inst:HasTag("yoshinon") then
+		if level ~= nil and level >= 10 and not inst._yoshinon_cd:value() and inst:HasTag("yoshinon") and doer:HasTag("yoshino") then
 			table.insert(actions, ACTIONS.YOSHINON_SKILL_TEN)
 		end
 	end
@@ -310,7 +310,8 @@ AddModRPCHandler("yoshinomod", "call_zadkiel", function(inst, data) --服务端�
             if actor.zadkiel ~= nil and actor.zadkiel:IsValid() then
                 actor.zadkiel.Physics:Teleport(x,y,z)
             elseif actor.zadkiel ~= nil and not actor.zadkiel:IsValid() then
-                actor.zadkiel = nil
+				actor.zadkiel:Remove()
+				actor.zadkiel = nil
             end
         end
     else

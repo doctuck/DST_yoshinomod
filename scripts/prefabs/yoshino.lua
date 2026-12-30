@@ -16,12 +16,14 @@ local coldfoods = { "winter_food9", "icecream", "frozenbananadaiquiri", "hermitc
 local function common_postinit(inst)
     inst.MiniMapEntity:SetIcon("map_yoshino.tex") --小地图显示
     inst:AddTag("yoshino")                        --增加人物标签
+	inst:AddTag("doctuckos_mod_elf")			 --模组的精灵分类标签，用于自己的模组人物联动识别
     inst.net_shield_time = net_int(inst.GUID, "yoshino.shield_time", "shield_time")  --给护盾同步时间的网络变量
 end
 
 --做一个周期任务
 local function Docheck(inst)
     if inst.components.health == nil or inst.components.health:IsDead() then return end
+	if inst.components.sanity == nil then return end
     --检查背包或身上有没有四糸奈(睡眠前如果装备在手上，似乎睡眠期间也会视为没有四糸奈，hook睡眠添加标签来判断)
     if not inst.components.inventory:HasItemWithTag("yoshinon", 1) and not inst.components.inventory:EquipHasTag("yoshinon") and not inst:HasTag("yoshino_sleep") then
         if inst.components.sanity.current > 0 then
@@ -34,7 +36,7 @@ local function Docheck(inst)
         end
         --未装备四糸奈时， 若理智<=10% 同时 灵力>= 95% 则触发灵力紊乱
     elseif not inst.components.inventory:EquipHasTag("yoshinon") then
-        if (inst.components.sanity and inst.components.sanity:GetPercent() <= 0.1) and (inst.components.spiritual_energy and inst.components.spiritual_energy:GetPercent() >= 0.95) then
+        if inst.components.sanity:GetPercent() <= 0.1 and (inst.components.spiritual_energy and inst.components.spiritual_energy:GetPercent() >= 0.95) then
             inst:PushEvent("reiryokuchaos", { hasbuff = true })
         else
             inst:PushEvent("reiryokuchaos", { hasbuff = false })
@@ -44,16 +46,14 @@ local function Docheck(inst)
         inst.k1 = 0
     end
 
-    --检查血量未满时每分钟扣除 2 理智
-    if inst.components.sanity and inst.components.health:GetPercent() < 1 then
-        inst.components.sanity:DoDelta(-2 / 60)
-    end
 
-    --检查周围一个地皮内是否有其他玩家，存在则每分钟降低2点理智
+    --检查周围一个地皮内是否有其他玩家，存在则每分钟降低2点理智（未来其他精灵模组的人物接近不会扣理智）
     local posx, posy, posz = inst.Transform:GetWorldPosition()
-    local ents = TheSim:FindEntities(posx, posy or 0, posz, 4, nil, nil, { "player" })
+    local ents = TheSim:FindEntities(posx, posy, posz, 4, { "player" }, {"doctuckos_mod_elf"}, nil)
     if #ents > 1 then   --除自己以外还有别的玩家才会触发(等于1时说明仅自己)
-        inst.components.sanity:DoDelta(-2 / 60)
+		inst.components.sanity.externalmodifiers:SetModifier(inst, TUNING.MOD_YOSHINO.yoshino.NEAR_MODIFIER, "player_near_yoshino")
+	else
+		inst.components.sanity.externalmodifiers:SetModifier(inst, 0, "player_near_yoshino")
     end
     --理智为 0 时, 1 个地皮内的玩家每分钟降低 20 点温度（含自己）
     if inst.components.sanity:GetPercent() == 0 and ents ~= nil then
@@ -74,12 +74,16 @@ local function OnBecamehuman(inst, data)
     -- 设置人物的额外移速（1表示1倍于wilson或1倍于基础速度）
     inst.components.locomotor:SetExternalSpeedMultiplier(inst, "yoshino_speed", 1.3)
     --如果从灵结晶复活，则完全恢复
-    if data ~= nil and data.data == "bycrystal" then
-        inst.components.health:SetPercent(1)
-        inst.components.hunger:SetPercent(1)
-        inst.components.spiritual_energy:DoDelta(TUNING.YOSHINOCONFIG.max_spiritual_energy)
-        inst:DoTaskInTime(3, function() inst.components.sanity:DoDelta(TUNING.YOSHINO_SANITY) end)
-    end
+	if inst:HasTag("respawnbycrystal") then
+		if inst.components.health:GetPenaltyPercent() > 0 then
+			inst.components.health:DeltaPenalty(-inst.components.health:GetPenaltyPercent())
+		end
+    	inst.components.health:SetPercent(1)
+    	--inst.components.hunger:SetPercent(1)
+    	inst.components.spiritual_energy:DoDelta(TUNING.YOSHINOCONFIG.max_spiritual_energy)
+    	inst:DoTaskInTime(3, function() inst.components.sanity:DoDelta(TUNING.YOSHINO_SANITY) end)
+		inst:RemoveTag("respawnbycrystal")
+	end
     if inst.checktask ~= nil then
         inst.checktask:Cancel()
         inst.checktask = nil
@@ -116,10 +120,12 @@ end
 --消失时的事件
 local function ondespawn(inst,data)
     if inst.zadkiel ~= nil and inst.zadkiel:IsValid() then
+		inst.zadkiel:PushEvent("player_despawn")
         if not inst.zadkiel.sg:HasStateTag("busy") then
 		    inst.zadkiel.sg:GoToState("despawn")
+			inst.zadkiel:DoTaskInTime(2, function(z) if z:IsValid() then z:Remove() end end)
 	    end
-        inst.zadkiel:PushEvent("player_despawn")
+        
     end
     if inst.checktask ~= nil then
         inst.checktask:Cancel()
@@ -154,7 +160,7 @@ local function onload(inst, data)
             savedata_this.array_data.nofirst = true
         end
     end
-    if data and data.zadkiel then
+    if data and data.zadkiel and inst.zadkiel == nil then
         local zadkiel = SpawnSaveRecord(data.zadkiel)
         inst.zadkiel = zadkiel
         if zadkiel ~= nil then
@@ -170,9 +176,14 @@ local function onload(inst, data)
 
     -- 复活时
     inst:ListenForEvent("ms_respawnedfromghost", OnBecamehuman)
-    inst:ListenForEvent("respwanbycrystal", OnBecamehuman)
     -- 死亡时
     inst:ListenForEvent("ms_becameghost", OnBecameghost)
+end
+
+--血量变化时触发该函数
+local function delta_health(inst, data)
+	local value = (inst.components.health.currenthealth <= (inst.components.health.maxhealth - 1)) and TUNING.MOD_YOSHINO.yoshino.SAN_MODIFIER or 0
+    inst.components.sanity.externalmodifiers:SetModifier(inst, value, "yoshino_health_unfull")
 end
 
 --灵力紊乱时触发该函数
@@ -204,7 +215,7 @@ local function oneatfood(inst, data)
         local iscold = table.contains(coldfoods, data.food.prefab) or nil
         if iscold and inst.components.spiritual_energy then
             inst.components.spiritual_energy:DoDelta(3.2)
-            --冰淇淋则 +4 灵力
+            --冰淇淋则额外 +0.8 即 +4 灵力
             if data.food.prefab == "icecream" then inst.components.spiritual_energy:DoDelta(0.8) end
         end
 		--将吃的食物告知装备栏中的四糸奈
@@ -243,7 +254,7 @@ end
 
 --设置冷冻的重定向函数
 local function onfreeze(inst, coldness, freezetime, nofreeze)
-    --固定返回true，直接免疫冻结
+    --固定返回true，通过提前中断冻结判定免疫冻结
     return true
 end
 
@@ -395,6 +406,7 @@ local function master_postinit(inst)
     end
 
 	
+	inst:ListenForEvent("healthdelta", delta_health)				--监听生命值变化，血量未满扣除理智
     inst:ListenForEvent("moisturedelta", onwetdelta)                --监听潮湿值变化事件，当值大于60时理智恢复 <--这玩意居然按帧频率发送！
     inst:ListenForEvent("onattackother", onattack)                  --监听击中事件（执行攻击时发送）
     inst:ListenForEvent("onhitother", onhittarget)                  --监听击中事件（目标被击中向攻击者发送）
@@ -407,7 +419,7 @@ local function master_postinit(inst)
 	--inst:ListenForEvent("fishingcollect", onfishrod)				--监听钓鱼成功事件（淡水钓竿）
 	inst:ListenForEvent("fishcaught", onfishrod)					--监听钓鱼成功事件（海钓竿）
     inst:ListenForEvent("remove_zadkiel", function ()               --移除冰结傀儡时会监听到该事件
-        if inst.zakiel then inst.zadkiel = nil end
+        if inst.zadkiel then inst.zadkiel = nil end
     end)
 
     inst.OnDespawn = ondespawn
@@ -421,6 +433,19 @@ local function master_postinit(inst)
     end
     inst.OnLoad = onload
     inst.OnNewSpawn = onload
+
+	--实体移除时不让冰结傀儡继续跟随临时重建的玩家
+	local OldOnRemoveEntity = inst.OnRemoveEntity
+	inst.OnRemoveEntity = function(inst, ...)
+	    local z = inst.zadkiel
+	    inst.zadkiel = nil
+	    if z ~= nil and z:IsValid() then
+	        if inst.is_snapshot_user_session or z.spawntime == GetTime() then
+	            z:Remove()
+	        end
+	    end
+	    if OldOnRemoveEntity then return OldOnRemoveEntity(inst, ...) end
+	end
 end
 
 require("skins_data/yoshino_skins") --皮肤配置

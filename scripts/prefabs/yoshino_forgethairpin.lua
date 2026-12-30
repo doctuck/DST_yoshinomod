@@ -11,6 +11,8 @@ local function onequip(inst, owner)
     owner.AnimState:ClearOverrideSymbol("swap_hat")
     owner.AnimState:OverrideSymbol("swap_hat", inst.prefab, "hairpin")
 
+	owner:AddTag("notarget")
+
     if inst.components.fueled ~= nil then
 		inst.components.fueled:StartConsuming()
 	end
@@ -21,6 +23,7 @@ local function onunequip(inst, owner)
     local player_build = owner.AnimState:GetBuild() --用作保险，让卸下时会使用原本的材质包(含皮肤)，而不是只使用默认材质包
     owner.AnimState:ClearOverrideSymbol("swap_hat")
     owner.AnimState:Hide("HAT")                --隐藏帽子图层
+	owner:RemoveTag("notarget")
 
     owner.AnimState:OverrideSymbol("swap_hat", player_build, "swap_hat")
 

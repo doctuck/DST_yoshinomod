@@ -16,7 +16,7 @@ STRINGS.CHARACTER_QUOTES.yoshino = "好、好的……我会努力的"
 STRINGS.CHARACTER_SURVIVABILITY.yoshino = "四糸乃有点害怕"
 -- 世界内检查界面显示的名字（审视自我）
 STRINGS.SKIN_NAMES.yoshino_none = "冰芽川·四糸乃"
--- 人物语言反馈，这里填写的都是其他玩家描述四糸乃的语音（如果其他玩家没有写“对玩家通用”的语音，则会调用此处）
+-- 人物语言反馈，这里填写的都是其他玩家描述四糸乃的语音（如果其他玩家没有写“对玩家通用”的语音，则会调用此处）（若其他模组未定义STRINGS.CHARACTERS.模组人物.DESCRIBE则会崩溃，与本档无关）
 STRINGS.CHARACTERS.GENERIC.DESCRIBE.YOSHINO = {
     GENERIC = "来自其他世界的朋友，%s", --游戏中被点击时
     ATTACKER = "呵，你终于主动攻击了么", --若四糸乃攻击其他玩家，被检查时其他人会说这句
@@ -47,6 +47,7 @@ STRINGS.NAMES.YOSHINO_LEMONSLUSH = "柠檬冰沙" --游戏里或配方上的名�
 STRINGS.CHARACTERS.GENERIC.DESCRIBE.YOSHINO_LEMONSLUSH = "清凉解渴"     --食物描述
 STRINGS.NAMES.YOSHINO_FLOWERPANFISH = "花香煎鱼" --游戏里或配方上的名字
 STRINGS.CHARACTERS.GENERIC.DESCRIBE.YOSHINO_FLOWERPANFISH = "将花瓣洒在鱼排上增添了新的风味"     --食物描述
+STRINGS.UI.COOKBOOK.YOSHINO_FLOWERPANFISH = "持续恢复生命值"		--烹饪指南上，副作用一栏的描述
 
 STRINGS.NAMES.YOSHINO_CRYSTAL = "灵结晶 (仁爱)" --游戏里或配方上的名字
 STRINGS.NAMES.YOSHINO_ANTICRYSTAL = "反灵结晶 (无情)" --游戏里或配方上的名字
