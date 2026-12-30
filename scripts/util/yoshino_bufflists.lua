@@ -13,7 +13,7 @@ local buffs = {
 		ondetachedfn = function(inst, target)	--buff结束时单次执行
 
 		end,
-		ontickfn = function(inst, target)                                                                                     --根据频率，每隔一段时间执行
+		ontickfn = function(inst, target)		--根据频率，每隔一段时间执行
 			if target ~= nil and target:IsValid() and target:HasTag("player") and target.components.health then
 				target.components.health:DoDelta(3)
 			end
